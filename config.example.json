@@ -1,0 +1,29 @@
+{
+  "emailTo": [
+    "manager@example.com"
+  ],
+  "emailCc": [
+    "team@example.com"
+  ],
+  "emailSignature": [
+    "Your Name",
+    "Your Role",
+    "Your Company"
+  ],
+  "interruptionSheetId": "",
+  "tariffPerKWh": 100,
+  "mytoPercent": {
+    "KADUNA": 20,
+    "ZAMFARA": 20,
+    "SOKOTO": 20,
+    "KEBBI": 20,
+    "ZARIA": 20
+  },
+  "mytoPercentBeforeZaria": {
+    "KADUNA": 25,
+    "ZAMFARA": 25,
+    "SOKOTO": 25,
+    "KEBBI": 25,
+    "ZARIA": 0
+  }
+}

@@ -1,0 +1,22 @@
+# Company data: never commit
+sources/
+template/
+output/
+backup*/
+scratch/
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+*.zip
+dashboard_data.json
+logo_b64.txt
+
+# Local settings and credentials
+config.local.json
+credentials.json
+token.json
+.env*
+
+node_modules/
+*.log

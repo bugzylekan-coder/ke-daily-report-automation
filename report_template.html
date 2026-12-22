@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kaduna Electric — Network Operations Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<style>
+:root{
+  --ke-green:#006400; --ke-green2:#1A7A1A; --ke-green-soft:#F0FFF0;
+  --orange:#FF6600; --gold:#FFD700;
+  --bg:#eef2ee; --card:#ffffff; --ink:#1c2b1c; --muted:#5f6f5f;
+  --line:#e2e8e2; --pos:#2e9e3f; --neg:#d64545; --warn:#e8a000;
+  --radius:14px; --gap:16px;
+  --c1:#1A7A1A; --c2:#FF6600; --c3:#2f7fd1; --c4:#9b59b6; --c5:#e8b500; --c6:#16a085; --c7:#c0392b;
+  --shadow:0 1px 3px rgba(0,40,0,.10),0 1px 2px rgba(0,40,0,.06);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1480px;margin:0 auto;padding:var(--gap)}
+
+/* Header */
+.hdr{background:linear-gradient(120deg,var(--ke-green) 0%,var(--ke-green2) 70%,#268a26 100%);color:#fff;border-radius:var(--radius);padding:20px 26px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.hdr::after{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;background:radial-gradient(circle,rgba(255,215,0,.18),transparent 70%);border-radius:50%}
+.hdr-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{border-radius:11px;background:#fff;display:flex;align-items:center;justify-content:center;padding:8px 13px;box-shadow:0 2px 8px rgba(0,0,0,.28)}
+.logo img{height:42px;width:auto;display:block}
+.brand h1{font-size:21px;font-weight:750;letter-spacing:.2px}
+.brand p{font-size:12.5px;opacity:.85;margin-top:2px}
+.date-badge{text-align:right}
+.report-tag{display:inline-block;background:var(--orange);color:#fff;font-weight:700;font-size:11px;letter-spacing:.5px;text-transform:uppercase;padding:4px 11px;border-radius:20px;margin-bottom:7px}
+.date-badge .d{background:var(--gold);color:#3a2e00;font-weight:750;padding:7px 14px;border-radius:9px;font-size:14px;display:inline-block}
+.date-badge .sub{font-size:11px;opacity:.85;margin-top:6px}
+.btn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer;margin-top:8px}
+.btn:hover{background:rgba(255,255,255,.28)}
+
+/* Section titles */
+.sec-title{font-size:13px;font-weight:700;color:var(--ke-green);text-transform:uppercase;letter-spacing:1px;margin:22px 4px 10px;display:flex;align-items:center;gap:9px}
+.sec-title::before{content:"";width:5px;height:16px;background:var(--orange);border-radius:3px}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--gap)}
+.kpi{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);border-top:4px solid var(--c1);position:relative}
+.kpi:nth-child(2){border-top-color:var(--c2)} .kpi:nth-child(3){border-top-color:var(--c3)}
+.kpi:nth-child(4){border-top-color:var(--c4)} .kpi:nth-child(5){border-top-color:var(--c7)} .kpi:nth-child(6){border-top-color:var(--c6)}
+.kpi .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.kpi .val{font-size:27px;font-weight:780;margin:5px 0 2px;letter-spacing:-.5px}
+.kpi .val small{font-size:13px;font-weight:600;color:var(--muted)}
+.kpi .sub{font-size:11.5px;color:var(--muted)}
+.chg{font-weight:700;font-size:12px}
+.chg.pos{color:var(--pos)} .chg.neg{color:var(--neg)} .chg.warn{color:var(--warn)}
+
+/* Cards / charts */
+.grid{display:grid;gap:var(--gap)}
+.g-2{grid-template-columns:3fr 1fr}
+.g-11{grid-template-columns:1fr 1fr}
+.g-21{grid-template-columns:1.4fr 1fr}
+.card{background:var(--card);border-radius:var(--radius);padding:16px 20px;box-shadow:var(--shadow)}
+.card h3{font-size:14px;font-weight:700;margin-bottom:3px}
+.card .hint{font-size:11.5px;color:var(--muted);margin-bottom:12px}
+.chart-box{position:relative;height:300px}
+.chart-box.tall{height:340px}
+.chart-box.short{height:260px}
+
+/* Tables */
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools input,.tools select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;background:#fafdfa;color:var(--ink)}
+.tools input{min-width:180px}
+.tbl-scroll{overflow-x:auto;max-height:480px;overflow-y:auto;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead th{position:sticky;top:0;background:var(--ke-green);color:#fff;text-align:left;padding:9px 11px;font-size:11px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;cursor:pointer;user-select:none}
+thead th:hover{background:var(--ke-green2)}
+tbody td{padding:8px 11px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:nth-child(even){background:var(--ke-green-soft)}
+tbody tr:hover{background:#fff6e6}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;color:#fff}
+.b-A{background:#1A7A1A} .b-B{background:#2f7fd1} .b-C{background:#e8a000} .b-D{background:#9b59b6} .b-E{background:#c0392b} .b-{background:#9aa}
+.st-ok{color:var(--pos);font-weight:600}.st-out{color:var(--neg);font-weight:700}.st-tied{color:var(--muted);font-style:italic}.st-no{color:var(--warn);font-weight:600}
+.tag{font-size:10.5px;color:var(--muted)}
+
+/* legend chips */
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+.foot{margin:26px 4px 10px;font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.note{background:#fffdf2;border:1px solid var(--gold);border-radius:10px;padding:10px 14px;font-size:12px;color:#5a4b00;margin-top:6px}
+
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.g-2,.g-21{grid-template-columns:1fr}}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.g-11{grid-template-columns:1fr}.brand h1{font-size:17px}}
+@media print{body{background:#fff}.btn{display:none}.card,.kpi{box-shadow:none;border:1px solid var(--line)}.chart-box{height:260px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header class="hdr">
+    <div class="hdr-top">
+      <div class="brand">
+        <div class="logo"><img src="__LOGO__" alt="Kaduna Electric"></div>
+        <div>
+          <h1>Network Operations Dashboard</h1>
+          <p>Kaduna Electric (KAEDC) &middot; Kaduna · Zaria · Sokoto · Kebbi · Zamfara · Daily 33kV / 11kV Network Performance</p>
+        </div>
+      </div>
+      <div class="date-badge">
+        <div class="report-tag" id="report-tag"></div>
+        <span class="d" id="hdr-date"></span>
+        <div class="sub" id="hdr-gen"></div>
+        <button class="btn" onclick="window.print()">🖨 Print / Save PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- KPIs -->
+  <div class="sec-title">Daily Headline KPI</div>
+  <section class="kpis">
+    <div class="kpi">
+      <div class="lbl">Energy Delivered</div>
+      <div class="val" id="k-energy"></div>
+      <div class="sub">vs MYTO allocation <b id="k-myto"></b></div>
+      <div class="chg" id="k-energy-chg"></div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Peak System Load</div>
+      <div class="val" id="k-peak"></div>
+      <div class="sub" id="k-peak-hr"></div>
+      <div class="chg" id="k-minload"></div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Average Load</div>
+      <div class="val" id="k-avg"></div>
+      <div class="sub">24-hour mean offtake</div>
+      <div class="chg" id="k-loadfactor"></div>
+    </div>
+    <div class="kpi">
+      <div class="lbl" id="k-mtd-label">Month-to-Date</div>
+      <div class="val" id="k-mtd"></div>
+      <div class="sub">vs <span id="k-prevmonth">prior month</span> (same period) <b id="k-may"></b></div>
+      <div class="chg" id="k-mtd-chg"></div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">33kV Interruptions</div>
+      <div class="val" id="k-intr"></div>
+      <div class="sub" id="k-intr-split"></div>
+      <div class="chg neg" id="k-intr-loss"></div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Supply Compliance</div>
+      <div class="val" id="k-comp"></div>
+      <div class="sub" id="k-comp-split"></div>
+      <div class="chg" id="k-comp-note"></div>
+    </div>
+  </section>
+
+  <!-- LOAD PROFILE -->
+  <div class="sec-title">Load &amp; Supply Profile</div>
+  <div class="grid g-2">
+    <div class="card">
+      <h3>24-Hour Load Profile — Actual Offtake vs MYTO Allocation</h3>
+      <div class="hint">KAEDC hourly system load (MW) against the hourly MYTO allocation target.</div>
+      <div class="chart-box tall"><canvas id="ch-hourly"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Energy: Actual vs MYTO Allocation</h3>
+      <div class="hint">Day total against contractual MYTO target.</div>
+      <div class="chart-box tall"><canvas id="ch-supply"></canvas></div>
+    </div>
+  </div>
+
+  <!-- REGION + BAND -->
+  <div class="sec-title">Energy Distribution</div>
+  <div class="grid g-11">
+    <div class="card">
+      <h3>Energy by State Region — Actual vs MYTO (MWh)</h3>
+      <div class="hint">Daily energy offtake per operational state region against MYTO allocation.</div>
+      <div class="chart-box"><canvas id="ch-region"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Energy Share by Service Band</h3>
+      <div class="hint">Share of energy offtake by feeder service band (Band A receives the most supply hours).</div>
+      <div class="chart-box"><canvas id="ch-band"></canvas></div>
+    </div>
+  </div>
+
+  <!-- INTERRUPTIONS + COMPLIANCE -->
+  <div class="sec-title">Reliability &amp; Compliance</div>
+  <div class="grid g-11">
+    <div class="card">
+      <h3>33kV Interruptions by Region</h3>
+      <div class="hint">Interruption counts split KE (distribution) vs TCN (transmission).</div>
+      <div class="chart-box"><canvas id="ch-intr"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Supply Compliance by Band</h3>
+      <div class="hint">Feeders meeting expected daily supply hours vs not complied, by band.</div>
+      <div class="chart-box"><canvas id="ch-comp"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TOP FEEDERS + AREA OFFICES -->
+  <div class="sec-title">Top Contributors</div>
+  <div class="grid g-11">
+    <div class="card">
+      <h3>Top 15 33kV Feeders by Energy (MWh)</h3>
+      <div class="hint">Highest energy-offtake feeders for the day.</div>
+      <div class="chart-box tall"><canvas id="ch-topfeeder"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Top Area Offices by Energy (MWh)</h3>
+      <div class="hint">Energy delivered per area office.</div>
+      <div class="chart-box tall"><canvas id="ch-ao"></canvas></div>
+    </div>
+  </div>
+
+  <!-- MTD TREND -->
+  <div class="sec-title">Month-to-Date Trend</div>
+  <div class="card">
+    <h3 id="mtd-title">Daily Energy Offtake</h3>
+    <div class="hint" id="mtd-hint">Day-by-day total network energy for the month so far.</div>
+    <div class="chart-box"><canvas id="ch-mtd"></canvas></div>
+  </div>
+
+  <!-- LONG DURATION TABLE -->
+  <div class="sec-title">Long-Duration / Forced Outage Log</div>
+  <div class="card">
+    <h3>Long Duration Forced Interruptions — <span id="ld-count"></span> events</h3>
+    <div class="hint">Significant 33kV forced outages logged for the day with cause and resolution.</div>
+    <div class="tbl-scroll">
+      <table id="tbl-ld"><thead></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <!-- FEEDER DETAIL TABLE -->
+  <div class="sec-title">33kV Feeder Performance Detail</div>
+  <div class="card">
+    <div class="tools">
+      <input type="text" id="f-search" placeholder="🔍 Search feeder…" oninput="renderFeeders()">
+      <select id="f-band" onchange="renderFeeders()"><option value="">All bands</option></select>
+      <select id="f-source" onchange="renderFeeders()"><option value="">All sources</option></select>
+      <select id="f-status" onchange="renderFeeders()"><option value="">All statuses</option></select>
+      <span class="tag" id="f-count"></span>
+    </div>
+    <div class="tbl-scroll">
+      <table id="tbl-feeder"><thead></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <div class="note" id="data-note"></div>
+
+  <div class="foot">
+    <span>Source workbook: <b id="foot-wb"></b> · 13 sheets (33kV/11kV readings, interruptions, load monitoring, supply compliance, energy analysis).</span>
+    <span id="foot-gen"></span>
+  </div>
+</div>
+
+<script>
+const DATA = __DATA__;
+
+/* ---------- helpers ---------- */
+const C = getComputedStyle(document.documentElement);
+const col = n => C.getPropertyValue(n).trim();
+const PAL = ['--c1','--c2','--c3','--c4','--c5','--c6','--c7'].map(col);
+const fmt = (n,d=1)=> n==null||isNaN(n) ? '—' : Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmt0 = n => n==null?'—':Math.round(n).toLocaleString('en-US');
+const sign = n => (n>=0?'+':'') + fmt(n,1);
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+Chart.defaults.font.size = 11.5;
+Chart.defaults.color = col('--muted');
+const gridc = 'rgba(0,60,0,.06)';
+
+/* ---------- header & KPIs ---------- */
+const s = DATA.summary;
+const dObj = new Date(s.date+'T00:00:00');
+const dStr = dObj.toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+document.getElementById('hdr-date').textContent = dStr;
+const genStr = 'Generated '+new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+document.getElementById('hdr-gen').textContent = genStr;
+document.getElementById('foot-gen').textContent = genStr;
+document.getElementById('foot-wb').textContent = 'KE_Network_Dashboard_'+dStr.replace(/ /g,'_').toUpperCase()+'.xlsx';
+
+// Report recency tag — this is the previous day's operational report
+const _today = new Date(); _today.setHours(0,0,0,0);
+const _diff = Math.round((_today - dObj)/86400000);
+const tagEl = document.getElementById('report-tag');
+tagEl.textContent = _diff===1 ? "📅 Yesterday's Report"
+  : _diff===0 ? "📅 Today's Report"
+  : _diff>1 ? "📅 Report — "+_diff+" days ago"
+  : "📅 Daily Report";
+
+document.title = 'Kaduna Electric — Network Operations Dashboard | '+dStr;
+document.getElementById('mtd-title').textContent = 'Daily Energy Offtake — '+s.curMonthLabel+' vs '+s.prevMonthLabel+' (MWh)';
+document.getElementById('mtd-hint').textContent = 'Day-by-day total network energy — '+s.curMonthName+' vs '+s.prevMonthName+' for the same period.';
+
+document.getElementById('k-energy').innerHTML = fmt(s.totalEnergy,1)+' <small>MWh</small>';
+document.getElementById('k-myto').textContent = fmt(s.mytoAllocation,0)+' MWh';
+const ec = document.getElementById('k-energy-chg');
+ec.textContent = sign(s.energyDiff)+' MWh ('+sign(s.energyDiffPct)+'%) vs MYTO';
+ec.className = 'chg '+(s.energyDiff>=0?'pos':'neg');
+
+document.getElementById('k-peak').innerHTML = fmt(s.peakLoad,1)+' <small>MW</small>';
+document.getElementById('k-peak-hr').textContent = 'Peak hour '+s.peakHour;
+document.getElementById('k-minload').innerHTML = '<span class="chg" style="color:var(--muted)">Min '+fmt(s.minLoad,1)+' MW @ '+s.minHour+'</span>';
+
+document.getElementById('k-avg').innerHTML = fmt(s.avgLoad,1)+' <small>MW</small>';
+const lf = s.avgLoad/s.peakLoad*100;
+const lfe = document.getElementById('k-loadfactor');
+lfe.textContent = 'Load factor '+fmt(lf,1)+'%';
+lfe.className='chg '+(lf>=70?'pos':lf>=50?'warn':'neg');
+
+document.getElementById('k-mtd').innerHTML = fmt0(s.cumMTD)+' <small>MWh</small>';
+document.getElementById('k-mtd-label').textContent = s.curMonthName+' Month-to-Date';
+document.getElementById('k-prevmonth').textContent = s.prevMonthName;
+document.getElementById('k-may').textContent = fmt0(s.cumPrevMTD)+' MWh';
+const mc = document.getElementById('k-mtd-chg');
+mc.textContent = sign(s.mtdVariance)+' MWh ('+sign(s.mtdVariancePct)+'%) vs '+s.prevMonthName;
+mc.className='chg '+(s.mtdVariance>=0?'pos':'neg');
+
+const g = DATA.interruptionsTotal;
+document.getElementById('k-intr').innerHTML = fmt0(g.total)+' <small>events</small>';
+document.getElementById('k-intr-split').textContent = 'KE '+g.keCount+' · TCN '+g.tcnCount;
+document.getElementById('k-intr-loss').textContent = fmt(g.keLoss+g.tcnLoss,1)+' MW load lost';
+
+const co = DATA.complianceOverall;
+const ce = document.getElementById('k-comp');
+ce.innerHTML = fmt(co.rate,1)+' <small>%</small>';
+document.getElementById('k-comp-split').textContent = co.complied+' of '+co.total+' feeders complied';
+const cn = document.getElementById('k-comp-note');
+cn.textContent = co.notComplied+' not complied';
+cn.className='chg '+(co.rate>=70?'pos':co.rate>=50?'warn':'neg');
+
+/* ---------- 1. Hourly load profile ---------- */
+new Chart(document.getElementById('ch-hourly'),{
+  data:{
+    labels: DATA.hourly.map(h=>h.label.split(' ')[0]),
+    datasets:[
+      {type:'line',label:'Actual Load (MW)',data:DATA.hourly.map(h=>h.load),yAxisID:'y',
+       borderColor:col('--c1'),backgroundColor:'rgba(26,122,26,.14)',borderWidth:2.5,fill:true,tension:.35,pointRadius:2,pointHoverRadius:5,order:2},
+      {type:'line',label:'MYTO Allocation (MW)',data:DATA.hourly.map(h=>h.myto),yAxisID:'y',
+       borderColor:col('--c2'),borderWidth:2,borderDash:[6,4],fill:false,tension:.2,pointRadius:0,order:1}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{position:'top',labels:{usePointStyle:true,boxWidth:8,padding:14}},
+      tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt(c.parsed.y,1)+' MW'}}},
+    scales:{
+      x:{grid:{display:false},ticks:{maxRotation:60,minRotation:60,autoSkip:false,maxTicksLimit:24,font:{size:10}}},
+      y:{position:'left',title:{display:true,text:'KAEDC Load (MW)'},grid:{color:gridc},beginAtZero:true}
+    }}
+});
+
+/* ---------- 2. Supply vs MYTO doughnut gauge ---------- */
+const supPct = s.totalEnergy/s.mytoAllocation*100;
+new Chart(document.getElementById('ch-supply'),{
+  type:'doughnut',
+  data:{labels:['Delivered','Shortfall vs MYTO'],
+    datasets:[{data:[s.totalEnergy, Math.max(s.mytoAllocation-s.totalEnergy,0)],
+      backgroundColor:[col('--c1'),'#e3ece3'],borderColor:'#fff',borderWidth:3}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'72%',
+    plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8,padding:14}},
+      tooltip:{callbacks:{label:c=>c.label+': '+fmt(c.parsed,1)+' MWh'}},
+      title:{display:false}},
+    layout:{padding:6}}
+});
+// center text plugin
+const center = {id:'center',afterDraw(chart){if(chart.canvas.id!=='ch-supply')return;const {ctx,chartArea:{left,right,top,bottom}}=chart;const x=(left+right)/2,y=(top+bottom)/2-6;ctx.save();ctx.textAlign='center';ctx.fillStyle=col('--ke-green');ctx.font='700 30px '+Chart.defaults.font.family;ctx.fillText(fmt(supPct,1)+'%',x,y);ctx.fillStyle=col('--muted');ctx.font='600 12px '+Chart.defaults.font.family;ctx.fillText('of MYTO met',x,y+22);ctx.restore();}};
+Chart.register(center);
+
+/* ---------- 3. Region actual vs MYTO ---------- */
+new Chart(document.getElementById('ch-region'),{
+  type:'bar',
+  data:{labels:DATA.regions.map(r=>r.region),
+    datasets:[
+      {label:'Actual',data:DATA.regions.map(r=>r.actual),backgroundColor:col('--c1'),borderRadius:5},
+      {label:'MYTO',data:DATA.regions.map(r=>r.myto),backgroundColor:col('--c2'),borderRadius:5}
+    ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'top',labels:{usePointStyle:true,boxWidth:8,padding:14}},
+      tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt(c.parsed.y,1)+' MWh'}}},
+    scales:{x:{grid:{display:false}},y:{grid:{color:gridc},beginAtZero:true,title:{display:true,text:'MWh'}}}}
+});
+
+/* ---------- 4. Energy by band (33kV vs 11kV) ---------- */
+const bandLabels = [...new Set([...DATA.energyByBand33.map(b=>b.band),...DATA.energyByBand11.map(b=>b.band)])].sort();
+const bm = (arr,b)=>{const x=arr.find(e=>e.band===b);return x?x.pct:0;};
+new Chart(document.getElementById('ch-band'),{
+  type:'bar',
+  data:{labels:bandLabels.map(b=>'Band '+b),
+    datasets:[
+      {label:'33kV network',data:bandLabels.map(b=>bm(DATA.energyByBand33,b)),backgroundColor:col('--c1'),borderRadius:5},
+      {label:'11kV network',data:bandLabels.map(b=>bm(DATA.energyByBand11,b)),backgroundColor:col('--c4'),borderRadius:5}
+    ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'top',labels:{usePointStyle:true,boxWidth:8,padding:14}},
+      tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt(c.parsed.y,1)+'%'}}},
+    scales:{x:{grid:{display:false}},y:{grid:{color:gridc},beginAtZero:true,ticks:{callback:v=>v+'%'},title:{display:true,text:'% of energy'}}}}
+});
+
+/* ---------- 5. Interruptions by region (counts stacked + load loss line) ---------- */
+new Chart(document.getElementById('ch-intr'),{
+  data:{labels:DATA.interruptionsByRegion.map(r=>r.region),
+    datasets:[
+      {type:'bar',label:'KE count',data:DATA.interruptionsByRegion.map(r=>r.keCount),backgroundColor:col('--c1'),stack:'c',borderRadius:4},
+      {type:'bar',label:'TCN count',data:DATA.interruptionsByRegion.map(r=>r.tcnCount),backgroundColor:col('--c2'),stack:'c',borderRadius:4}
+    ]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{position:'top',labels:{usePointStyle:true,boxWidth:8,padding:14}},
+      tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y+' events'}}},
+    scales:{x:{stacked:true,grid:{display:false}},
+      y:{stacked:true,position:'left',beginAtZero:true,grid:{color:gridc},title:{display:true,text:'Interruptions'}}}}
+});
+
+/* ---------- 6. Supply compliance by band (stacked) ---------- */
+new Chart(document.getElementById('ch-comp'),{
+  type:'bar',
+  data:{labels:DATA.complianceBands.map(b=>'Band '+b.band),
+    datasets:[
+      {label:'Complied',data:DATA.complianceBands.map(b=>b.complied),backgroundColor:col('--c1'),stack:'s',borderRadius:4},
+      {label:'Not complied',data:DATA.complianceBands.map(b=>b.notComplied),backgroundColor:col('--c7'),stack:'s',borderRadius:4}
+    ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'top',labels:{usePointStyle:true,boxWidth:8,padding:14}},
+      tooltip:{callbacks:{afterBody:items=>{const i=items[0].dataIndex;const b=DATA.complianceBands[i];return 'Compliance: '+fmt(b.rate,1)+'%';}}}},
+    scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,grid:{color:gridc},title:{display:true,text:'Feeder count'}}}}
+});
+
+/* ---------- 7. Top feeders ---------- */
+const topF = DATA.feeders33.filter(f=>f.energy!=null).sort((a,b)=>b.energy-a.energy).slice(0,15);
+new Chart(document.getElementById('ch-topfeeder'),{
+  type:'bar',
+  data:{labels:topF.map(f=>f.feeder),
+    datasets:[{label:'Energy (MWh)',data:topF.map(f=>f.energy),
+      backgroundColor:topF.map(f=>col('--c1')),borderRadius:4}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.parsed.x,1)+' MWh · Band '+(topF[c.dataIndex].band||'—')}}},
+    scales:{x:{beginAtZero:true,grid:{color:gridc},title:{display:true,text:'MWh'}},y:{grid:{display:false},ticks:{font:{size:10.5}}}}}
+});
+
+/* ---------- 8. Area offices ---------- */
+const topAO = [...DATA.areaOffices].sort((a,b)=>b.energy-a.energy).slice(0,14);
+new Chart(document.getElementById('ch-ao'),{
+  type:'bar',
+  data:{labels:topAO.map(a=>a.name),
+    datasets:[{label:'Energy (MWh)',data:topAO.map(a=>a.energy),
+      backgroundColor:topAO.map(a=>a.source==='Shiroro TS'?col('--c3'):col('--c2')),borderRadius:4}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.parsed.x,1)+' MWh · '+(topAO[c.dataIndex].source||'—')}}},
+    scales:{x:{beginAtZero:true,grid:{color:gridc},title:{display:true,text:'MWh'}},y:{grid:{display:false},ticks:{font:{size:10.5}}}}}
+});
+
+/* ---------- 9. MTD trend ---------- */
+const mtd = DATA.mtdTrend;
+new Chart(document.getElementById('ch-mtd'),{
+  type:'line',
+  data:{labels:mtd.map(d=>d.day),
+    datasets:[
+      {label:s.curMonthLabel,data:mtd.map(d=>d.cur),borderColor:col('--c1'),backgroundColor:'rgba(26,122,26,.12)',borderWidth:2.5,fill:true,tension:.3,pointRadius:2,spanGaps:false},
+      {label:s.prevMonthLabel,data:mtd.map(d=>d.prev),borderColor:col('--c2'),borderWidth:2,borderDash:[5,4],fill:false,tension:.3,pointRadius:0}
+    ]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{position:'top',labels:{usePointStyle:true,boxWidth:8,padding:14}},
+      tooltip:{callbacks:{title:items=>'Day '+items[0].label,label:c=>c.dataset.label+': '+(c.parsed.y==null?'—':fmt(c.parsed.y,1)+' MWh')}}},
+    scales:{x:{grid:{display:false},title:{display:true,text:'Day of month'}},y:{grid:{color:gridc},beginAtZero:false,title:{display:true,text:'MWh / day'}}}}
+});
+
+/* ---------- Long-duration table ---------- */
+(function(){
+  const cols=[{k:'region',l:'Region'},{k:'areaOffice',l:'Area Office'},{k:'feeder',l:'Feeder'},{k:'type',l:'Type'},
+    {k:'loadLoss',l:'Load Loss (MW)',n:1},{k:'durationHrs',l:'Duration (hrs)',n:1},{k:'reason',l:'Reason'},{k:'weather',l:'Weather'}];
+  document.getElementById('ld-count').textContent = DATA.longDuration.length;
+  const t=document.getElementById('tbl-ld');
+  t.querySelector('thead').innerHTML='<tr>'+cols.map(c=>'<th>'+c.l+'</th>').join('')+'</tr>';
+  const rows=[...DATA.longDuration].sort((a,b)=>b.durationHrs-a.durationHrs);
+  t.querySelector('tbody').innerHTML=rows.map(r=>'<tr>'+cols.map(c=>{
+    let v=r[c.k];
+    if(c.n!=null)return '<td class="num">'+fmt(v,c.n)+'</td>';
+    if(c.k==='reason')return '<td style="white-space:normal;min-width:220px">'+(v||'—')+'</td>';
+    return '<td>'+(v||'—')+'</td>';
+  }).join('')+'</tr>').join('');
+})();
+
+/* ---------- Feeder detail table ---------- */
+let fSort={k:'energy',dir:-1};
+const fCols=[{k:'feeder',l:'Feeder'},{k:'band',l:'Band'},{k:'source',l:'Source'},
+  {k:'energy',l:'Energy (MWh)',n:1},{k:'peak',l:'Peak (MW)',n:1},{k:'avg',l:'Avg (MW)',n:2},
+  {k:'min',l:'Min (MW)',n:1},{k:'hours',l:'Supply Hrs',n:0},{k:'status',l:'Status'}];
+(function initFilters(){
+  const bands=[...new Set(DATA.feeders33.map(f=>f.band).filter(Boolean))].sort();
+  const srcs=[...new Set(DATA.feeders33.map(f=>f.source).filter(Boolean))].sort();
+  const sts=[...new Set(DATA.feeders33.map(f=>f.status).filter(Boolean))].sort();
+  bands.forEach(b=>fSel('f-band',b,'Band '+b));
+  srcs.forEach(b=>fSel('f-source',b,b));
+  sts.forEach(b=>fSel('f-status',b,b));
+})();
+function fSel(id,val,lbl){const o=document.createElement('option');o.value=val;o.textContent=lbl;document.getElementById(id).appendChild(o);}
+const t=document.getElementById('tbl-feeder');
+t.querySelector('thead').innerHTML='<tr>'+fCols.map(c=>'<th data-k="'+c.k+'">'+c.l+'</th>').join('')+'</tr>';
+t.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;fSort.dir=(fSort.k===k)?-fSort.dir:1;fSort.k=k;renderFeeders();});
+function statusCell(st){
+  if(st==='In Service')return '<span class="st-ok">● In Service</span>';
+  if(st==='Out of Service'||st==='Forced Outage')return '<span class="st-out">● '+st+'</span>';
+  if(st.startsWith('TIED'))return '<span class="st-tied">'+st.replace('TIED TO','Tied to')+'</span>';
+  return '<span class="st-no">● '+st+'</span>';
+}
+function renderFeeders(){
+  const q=document.getElementById('f-search').value.toLowerCase();
+  const fb=document.getElementById('f-band').value, fsrc=document.getElementById('f-source').value, fst=document.getElementById('f-status').value;
+  let rows=DATA.feeders33.filter(f=>
+    (!q||f.feeder.toLowerCase().includes(q)) && (!fb||f.band===fb) && (!fsrc||f.source===fsrc) && (!fst||f.status===fst));
+  const k=fSort.k;
+  rows.sort((a,b)=>{let x=a[k],y=b[k];if(x==null)x=fSort.dir>0?Infinity:-Infinity;if(y==null)y=fSort.dir>0?Infinity:-Infinity;
+    if(typeof x==='string')return fSort.dir*x.localeCompare(y);return fSort.dir*(x-y);});
+  document.getElementById('f-count').textContent=rows.length+' feeders shown';
+  t.querySelectorAll('th').forEach(th=>{th.textContent=fCols.find(c=>c.k===th.dataset.k).l+(th.dataset.k===k?(fSort.dir>0?' ▲':' ▼'):'');});
+  t.querySelector('tbody').innerHTML=rows.map(f=>'<tr>'+fCols.map(c=>{
+    let v=f[c.k];
+    if(c.k==='band')return '<td><span class="pill b-'+(v||'')+'">'+(v||'—')+'</span></td>';
+    if(c.k==='status')return '<td>'+statusCell(v)+'</td>';
+    if(c.k==='feeder')return '<td><b>'+v+'</b></td>';
+    if(c.n!=null)return '<td class="num">'+(v==null?'—':fmt(v,c.n))+'</td>';
+    return '<td>'+(v||'—')+'</td>';
+  }).join('')+'</tr>').join('');
+}
+renderFeeders();
+
+/* ---------- data note ---------- */
+document.getElementById('data-note').innerHTML =
+  '<b>Notes:</b> Status codes — <b>FO</b> Forced Outage, <b>LS</b> Load Shed, <b>OS</b> Out of Service, <b>E/F</b> Earth Fault, <b>O/C</b> Over-Current. '+
+  '“Tied to …” feeders are energised through an adjacent feeder and carry no independent reading (e.g. 33kV Mogadishu tied to Abakpa). '+
+  '“Source” = transmission station feeding the asset (Kaduna TS / Shiroro TS). MYTO = Multi-Year Tariff Order allocation target.';
+</script>
+</body>
+</html>
