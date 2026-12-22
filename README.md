@@ -91,3 +91,7 @@ in Node:
 
 The rollover scripts clear data. Test them on a copy, and set `DRY_RUN = true`
 first where the script offers it.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
